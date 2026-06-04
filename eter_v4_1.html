@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Matriz Éter v4</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=Rajdhani:wght@300;400;500;600&family=Share+Tech+Mono&display=swap');
+:root{
+  --gold:#cca43b;--gold2:#f5dd8a;--bg:#03030a;--panel:#07070f;
+  --border:rgba(204,164,59,0.18);--text:#6a6a8a;--dim:#2a2a44;
+  --active:#cca43b;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;overflow:hidden;touch-action:none;}
+body{display:flex;flex-direction:column;}
+
+/* HEADER */
+#hdr{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;gap:8px;}
+#hdr h1{font-family:'Cinzel Decorative',cursive;color:var(--gold);font-size:clamp(0.5rem,3vw,0.85rem);letter-spacing:2px;white-space:nowrap;}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+#fps{font-size:0.55rem;color:var(--dim);font-family:monospace;}
+.icon-btn{background:none;border:1px solid var(--border);color:var(--text);padding:4px 8px;font-size:0.6rem;font-family:'Rajdhani',sans-serif;letter-spacing:1px;cursor:pointer;border-radius:2px;transition:all .2s;}
+.icon-btn:hover{border-color:var(--gold);color:var(--gold);}
+.icon-btn.on{border-color:var(--gold);color:var(--gold);background:rgba(204,164,59,0.08);}
+
+/* MODE TABS (top) */
+#mode-bar{display:flex;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;}
+.mode-tab{flex:1;padding:7px 4px;font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;text-align:center;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .2s;font-family:'Rajdhani',sans-serif;}
+.mode-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+/* MAIN */
+#main{display:flex;flex:1;min-height:0;}
+#canvas-wrap{flex:1;display:flex;justify-content:center;align-items:center;background:#000;position:relative;min-width:0;min-height:0;cursor:grab;overflow:hidden;}
+#canvas-wrap:active{cursor:grabbing;}
+canvas{display:block;}
+#geo-label{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-family:'Cinzel Decorative',cursive;font-size:clamp(0.4rem,1.3vw,0.6rem);color:rgba(204,164,59,0.28);letter-spacing:3px;pointer-events:none;white-space:nowrap;}
+#rec-badge{position:absolute;top:8px;right:8px;background:rgba(200,40,40,0.88);color:#fff;font-size:0.58rem;padding:3px 8px;border-radius:10px;display:none;letter-spacing:1px;}
+#mic-badge{position:absolute;top:8px;left:8px;background:rgba(40,160,80,0.88);color:#fff;font-size:0.58rem;padding:3px 8px;border-radius:10px;display:none;letter-spacing:1px;}
+
+/* SIDEBAR */
+#sidebar{width:245px;min-width:245px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;}
+#ctrl-tabs{display:flex;border-bottom:1px solid var(--border);}
+.ctrl-tab{flex:1;padding:7px 3px;font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;text-align:center;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;transition:all .2s;}
+.ctrl-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+#ctrl-content{flex:1;overflow-y:auto;padding:10px;scrollbar-width:thin;scrollbar-color:var(--dim) transparent;}
+
+/* Components */
+.sec{margin-bottom:14px;}
+.sec-title{font-size:0.56rem;letter-spacing:3px;color:var(--dim);text-transform:uppercase;padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;}
+.gb{background:transparent;border:1px solid var(--dim);color:var(--dim);padding:6px 4px;font-family:'Rajdhani',sans-serif;font-size:0.6rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all .2s;text-align:center;line-height:1.3;}
+.gb:hover{border-color:var(--border);color:var(--text);}
+.gb.active{border-color:var(--gold);color:var(--gold);background:rgba(204,164,59,0.07);}
+.sl-row{margin-bottom:9px;}
+.sl-label{display:flex;justify-content:space-between;font-size:0.63rem;color:var(--text);margin-bottom:2px;}
+.sl-label .v{color:var(--gold);}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;height:16px;}
+.tog-row{display:flex;align-items:center;justify-content:space-between;font-size:0.63rem;color:var(--text);margin-bottom:8px;}
+.tog{width:30px;height:15px;background:#0d0d1a;border-radius:8px;position:relative;cursor:pointer;border:1px solid #222;transition:background .2s;flex-shrink:0;}
+.tog.on{background:rgba(204,164,59,0.2);border-color:var(--gold);}
+.tog::after{content:'';position:absolute;width:9px;height:9px;background:#333;border-radius:50%;top:2px;left:2px;transition:all .2s;}
+.tog.on::after{left:17px;background:var(--gold);}
+.pal-wrap{display:flex;flex-wrap:wrap;gap:6px;}
+.pal-dot{width:19px;height:19px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s;flex-shrink:0;}
+.pal-dot.active{border-color:#fff;transform:scale(1.2);box-shadow:0 0 8px currentColor;}
+.exp-btn{width:100%;padding:9px;margin-bottom:6px;background:transparent;border:1px solid var(--border);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:0.68rem;letter-spacing:1px;cursor:pointer;border-radius:2px;transition:all .2s;text-align:center;text-transform:uppercase;}
+.exp-btn:hover{border-color:var(--gold);color:var(--gold);}
+.exp-btn.primary{background:var(--gold);color:#000;border-color:var(--gold);font-weight:700;}
+.exp-btn.danger{border-color:#cc3344;color:#cc3344;}
+.exp-btn.danger.rec{background:#cc3344;color:#fff;}
+.exp-btn.mic-on{border-color:#3dc87a;color:#3dc87a;background:rgba(61,200,122,0.08);}
+textarea.txt-input{width:100%;background:#0a0a16;border:1px solid var(--border);color:var(--gold);padding:7px;font-family:'Share Tech Mono',monospace;font-size:0.75rem;border-radius:2px;resize:none;height:52px;line-height:1.4;}
+textarea.txt-input:focus{outline:none;border-color:var(--gold);}
+.sym-grid{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+.sym-btn{background:transparent;border:1px solid var(--dim);color:var(--text);padding:4px 6px;font-size:0.9rem;cursor:pointer;border-radius:2px;transition:all .2s;}
+.sym-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* Mobile */
+#mob-bar{display:none;background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;}
+#mob-panel{background:var(--panel);border-top:1px solid var(--border);max-height:0;overflow:hidden;transition:max-height .4s ease;flex-shrink:0;}
+#mob-panel.open{max-height:58vh;overflow-y:auto;}
+#mob-panel-inner{padding:10px;}
+@media(max-width:640px){
+  #sidebar{display:none;}
+  #mob-bar{display:flex;}
+  .mob-tab{flex:1;padding:7px 3px;font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;text-align:center;cursor:pointer;color:var(--dim);border-top:2px solid transparent;transition:all .2s;}
+  .mob-tab.active{color:var(--gold);border-top-color:var(--gold);}
+}
+@media(min-width:641px){#mob-bar{display:none;}#mob-panel{display:none;}}
+</style>
+</head>
+<body>
+<div id="hdr">
+  <h1>⬡ Matriz Éter v4</h1>
+  <div class="hdr-right">
+    <span id="fps">-- fps</span>
+    <button class="icon-btn" id="btn-fs">⛶</button>
+  </div>
+</div>
+
+<div id="mode-bar">
+  <div class="mode-tab active" data-mode="geo">Geometría</div>
+  <div class="mode-tab" data-mode="audio">Audio</div>
+  <div class="mode-tab" data-mode="cymatic">Cimática</div>
+</div>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div id="geo-label">FLOR DE LA VIDA</div>
+    <div id="rec-badge">● REC</div>
+    <div id="mic-badge">🎤 LIVE</div>
+  </div>
+  <div id="sidebar">
+    <div id="ctrl-tabs"></div>
+    <div id="ctrl-content"></div>
+  </div>
+</div>
+
+<div id="mob-bar"></div>
+<div id="mob-panel"><div id="mob-panel-inner"></div></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+const PALETTES=[
+  {name:'Oro Tesla',c:'#cca43b',g:'#f5dd8a'},
+  {name:'Cobre',c:'#d07d4b',g:'#ffaa66'},
+  {name:'Plasma',c:'#4b77d0',g:'#88aaff'},
+  {name:'Esmeralda',c:'#3dc87a',g:'#80ffaa'},
+  {name:'Rubí',c:'#d03b6a',g:'#ff6699'},
+  {name:'Plata',c:'#aaaacc',g:'#ddddf0'},
+  {name:'Violeta',c:'#9b4bd0',g:'#cc88ff'},
+  {name:'Cian',c:'#2ed0cc',g:'#80ffff'},
+];
+
+const GEOS=['flower','metatron','sri','torus','fibonacci','fractal','ammonite','radiolaria'];
+const GEO_NAMES={flower:'FLOR DE LA VIDA',metatron:'CUBO DE METATRÓN',sri:'SRI YANTRA',torus:'VÓRTICE TOROIDAL',fibonacci:'ESPIRAL FIBONACCI',fractal:'FRACTAL POLIGONAL',ammonite:'AMMONITE',radiolaria:'RADIOLARIA'};
+const GEO_LABELS={flower:'Flor de\nla Vida',metatron:'Cubo de\nMetatrón',sri:'Sri\nYantra',torus:'Vórtice\nToroidal',fibonacci:'Espiral\nFibonacci',fractal:'Fractal\nPoligonal',ammonite:'Ammonite',radiolaria:'Radiolaria'};
+
+const BGS=['void','grid','vesica','dots','flower-bg','triangles-bg'];
+const BG_NAMES={void:'Vacío',grid:'Rejilla',vesica:'Vesica',dots:'Puntos','flower-bg':'Flor','triangles-bg':'Triángulos'};
+
+const FONTS=['Cinzel Decorative','Cinzel','Rajdhani','Share Tech Mono'];
+const FONT_LABELS=['Místico','Clásico','Tecno','Mono'];
+const SYMBOLS=['✦','⬡','∞','☽','⊕','ॐ','⚕','❋','✺','⟁','ℵ','◈','⋈','☯','⌘'];
+const PRESETS_DEFAULT=[
+  {name:'Tesla 369',s:{geo:'flower',speed:20,layers:5,scale:88,ratio:0.618,glow:8,alpha:0.9,trail:0.12,pulse:true,contra:false,mirror:4,palIdx:0,bg:'grid',aura:true,auraSize:1.2,auraAlpha:0.15}},
+  {name:'Metatrón\nOscuro',s:{geo:'metatron',speed:10,layers:4,scale:85,ratio:0.618,glow:12,alpha:0.7,trail:0.25,pulse:true,contra:true,mirror:1,palIdx:6,bg:'void',aura:true,auraSize:1.3,auraAlpha:0.2}},
+  {name:'Ammonite\nDorada',s:{geo:'ammonite',speed:8,layers:6,scale:90,ratio:0.618,glow:10,alpha:0.85,trail:0.08,pulse:true,contra:false,mirror:2,palIdx:0,bg:'dots',aura:true,auraSize:1.15,auraAlpha:0.18}},
+  {name:'Radiolaria\nPlasma',s:{geo:'radiolaria',speed:12,layers:5,scale:88,ratio:0.618,glow:14,alpha:0.9,trail:0.2,pulse:true,contra:true,mirror:1,palIdx:2,bg:'void',aura:true,auraSize:1.4,auraAlpha:0.25}},
+  {name:'Sri Fuego',s:{geo:'sri',speed:15,layers:5,scale:88,ratio:0.5,glow:15,alpha:1,trail:0.3,pulse:true,contra:true,mirror:1,palIdx:4,bg:'triangles-bg',aura:true,auraSize:1.2,auraAlpha:0.2}},
+  {name:'Fractal 8x',s:{geo:'fractal',speed:12,layers:4,scale:85,ratio:0.55,glow:5,alpha:0.9,trail:0.08,pulse:false,contra:false,mirror:8,palIdx:1,bg:'grid',aura:false,auraSize:1.2,auraAlpha:0.15}},
+];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const ST={
+  // Mode
+  appMode:'geo', // geo | audio | cymatic
+  // Geo
+  geo:'flower',speed:20,layers:5,scale:88,ratio:0.618,
+  glow:8,alpha:0.9,trail:0.12,pulse:true,contra:false,
+  mirror:1,palIdx:0,bg:'void',
+  aura:true,auraSize:1.2,auraAlpha:0.15,
+  // Text
+  textContent:'',textSize:32,textFont:'Cinzel Decorative',
+  textPos:4,// 0-8 grid positions
+  textOrbit:false,textOrbitSpeed:0.3,textAlpha:0.9,
+  textColorIdx:0,
+  // Grid 3x3
+  gridCells:Array(9).fill(null).map(()=>({shape:'none',color:'#cca43b',size:0.6,rot:0,rotSpeed:0.3})),
+  // Resolution
+  resMode:'screen', // screen|720|1080|1440
+  // Audio
+  audioEnabled:false,audioReactive:false,
+  waveformStyle:'circular', // circular|horizontal
+  waveformOverlay:true,
+  audioGain:1.5,
+  // Cymatic
+  cymaticFreq:432,cymaticMode:'chladni',
+  // Animation
+  angle:0,angle2:0,time:0,
+  textAngle:0,
+  isDragging:false,dragStartAngle:0,touchStartX:0,touchStartY:0,
+};
+
+let userPresets=JSON.parse(localStorage.getItem('eter_presets4')||'[]');
+
+// ═══════════════════════════════════════════════════
+// CANVAS + RESIZE
+// ═══════════════════════════════════════════════════
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+
+function resizeCanvas(){
+  const wrap=document.getElementById('canvas-wrap');
+  let W,H;
+  switch(ST.resMode){
+    case'720': W=H=720;break;
+    case'1080':W=H=1080;break;
+    case'1440':W=H=1440;break;
+    default:
+      const s=Math.min(wrap.clientWidth,wrap.clientHeight)-6;
+      W=H=Math.max(s,100);
+  }
+  canvas.width=W;canvas.height=H;
+  // Scale canvas visually if bigger than container
+  const maxS=Math.min(wrap.clientWidth,wrap.clientHeight)-6;
+  if(W>maxS){
+    canvas.style.width=maxS+'px';canvas.style.height=maxS+'px';
+  }else{
+    canvas.style.width='';canvas.style.height='';
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════════════════
+let audioCtx=null,analyser=null,micStream=null;
+let freqData=null,timeData=null;
+
+async function toggleMic(){
+  if(ST.audioEnabled){
+    stopMic();return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    analyser=audioCtx.createAnalyser();
+    analyser.fftSize=2048;
+    analyser.smoothingTimeConstant=0.8;
+    const src=audioCtx.createMediaStreamSource(stream);
+    src.connect(analyser);
+    freqData=new Uint8Array(analyser.frequencyBinCount);
+    timeData=new Uint8Array(analyser.fftSize);
+    micStream=stream;
+    ST.audioEnabled=true;
+    document.getElementById('mic-badge').style.display='block';
+    refreshUI();
+  }catch(e){alert('No se pudo acceder al micrófono: '+e.message);}
+}
+
+function stopMic(){
+  if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  if(audioCtx)audioCtx.close();
+  micStream=null;audioCtx=null;analyser=null;freqData=null;timeData=null;
+  ST.audioEnabled=false;
+  document.getElementById('mic-badge').style.display='none';
+  refreshUI();
+}
+
+function getAudioLevels(){
+  if(!analyser||!freqData)return{volume:0,bass:0,mid:0,treble:0,raw:null,time:null};
+  analyser.getByteFrequencyData(freqData);
+  analyser.getByteTimeDomainData(timeData);
+  const len=freqData.length;
+  let vol=0,bass=0,mid=0,treble=0;
+  for(let i=0;i<len;i++){
+    const v=freqData[i]/255;
+    vol+=v;
+    if(i<len*0.1)bass+=v;
+    else if(i<len*0.4)mid+=v;
+    else treble+=v;
+  }
+  const g=ST.audioGain;
+  return{
+    volume:Math.min(1,(vol/len)*g*3),
+    bass:Math.min(1,(bass/(len*0.1))*g*2.5),
+    mid:Math.min(1,(mid/(len*0.3))*g*2),
+    treble:Math.min(1,(treble/(len*0.6))*g*1.5),
+    raw:freqData,time:timeData
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// DRAW UTILS
+// ═══════════════════════════════════════════════════
+function gCircle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}
+function gPoly(x,y,r,n,a0=0){
+  ctx.beginPath();
+  for(let i=0;i<=n;i++){const a=a0+(i*Math.PI*2/n);i===0?ctx.moveTo(x+r*Math.cos(a),y+r*Math.sin(a)):ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));}
+  ctx.stroke();
+}
+function gLine(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+
+// ═══════════════════════════════════════════════════
+// GEOMETRÍAS
+// ═══════════════════════════════════════════════════
+function drawFlower(cx,cy,R,layers){
+  const r=R/(layers*1.6+1.5);
+  gCircle(cx,cy,r);
+  for(let ring=1;ring<=layers;ring++){
+    const count=6*ring;
+    for(let i=0;i<count;i++){const a=(i*Math.PI*2/count);const d=ring*r*Math.sqrt(3);gCircle(cx+d*Math.cos(a),cy+d*Math.sin(a),r);}
+    gCircle(cx,cy,ring*r*Math.sqrt(3)+r);
+  }
+}
+
+function drawMetatron(cx,cy,R,layers){
+  const r=R*0.17;const pts=[[0,0]];
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;pts.push([Math.cos(a)*r*2,Math.sin(a)*r*2]);}
+  if(layers>=3){for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;pts.push([Math.cos(a)*r*4,Math.sin(a)*r*4]);}for(let i=0;i<6;i++){const a=i*Math.PI/3;pts.push([Math.cos(a)*r*4,Math.sin(a)*r*4]);}}
+  for(const[x,y]of pts)gCircle(cx+x,cy+y,r);
+  gCircle(cx,cy,r*4);
+  if(layers>=2){for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const d=Math.hypot(pts[j][0]-pts[i][0],pts[j][1]-pts[i][1]);if(d<r*4.5)gLine(cx+pts[i][0],cy+pts[i][1],cx+pts[j][0],cy+pts[j][1]);}}
+  if(layers>=3){gPoly(cx,cy,R*.5,6,0);gPoly(cx,cy,R*.5,6,Math.PI/6);gPoly(cx,cy,R*.85,6,0);gPoly(cx,cy,R*.85,6,Math.PI/6);}
+}
+
+function drawSri(cx,cy,R,layers){
+  for(let s=0;s<Math.min(layers,5);s++){
+    const r=R*(0.98-s*0.17);
+    ctx.beginPath();for(let i=0;i<=3;i++){const a=-Math.PI/2+(i*Math.PI*2/3);i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));}ctx.stroke();
+    ctx.beginPath();for(let i=0;i<=3;i++){const a=Math.PI/2+(i*Math.PI*2/3);i===0?ctx.moveTo(cx+r*.9*Math.cos(a),cy+r*.9*Math.sin(a)):ctx.lineTo(cx+r*.9*Math.cos(a),cy+r*.9*Math.sin(a));}ctx.stroke();
+  }
+  gCircle(cx,cy,R);gCircle(cx,cy,R*.95);
+  if(layers>=3)for(let i=0;i<16;i++){const a=i*Math.PI*2/16;gCircle(cx+R*.85*Math.cos(a),cy+R*.85*Math.sin(a),R*.12);}
+  ctx.beginPath();ctx.arc(cx,cy,R*.03,0,Math.PI*2);ctx.fill();
+}
+
+function drawTorus(cx,cy,R,layers,t){
+  const rings=layers*5+6,R1=R*.6,R2=R*.28;
+  for(let i=0;i<rings;i++){const phi=(i/rings)*Math.PI*2;const tx=(R1+R2*Math.cos(phi))*Math.cos(t*.25+phi*.5);const ty=(R1+R2*Math.cos(phi))*Math.sin(t*.25+phi*.5);ctx.beginPath();for(let j=0;j<=24;j++){const th=(j/24)*Math.PI*2;ctx.lineTo(cx+tx+R2*.3*Math.cos(th)*Math.cos(phi),cy+ty+R2*.3*Math.sin(th));}ctx.stroke();}
+  for(let f=0;f<layers+2;f++){const r=R*.12+(R*.8*f/(layers+2));ctx.beginPath();for(let j=0;j<=64;j++){const th=(j/64)*Math.PI*2;ctx.lineTo(cx+(r+Math.sin(th*(f+2)+t)*R*.04)*Math.cos(th),cy+(r+Math.sin(th*(f+2)+t)*R*.04)*Math.sin(th));}ctx.stroke();}
+}
+
+function drawFibonacci(cx,cy,R,layers){
+  const phi=1.6180339887;
+  // Fix: radio inicial proporcional al R para que sea visible con 1 capa
+  const baseR=R*0.08;
+  const steps=Math.max(layers,1)*60;
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2*Math.max(layers,1);const r=baseR*Math.pow(phi,a/(Math.PI*2));if(r>R*1.1)break;ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));}
+  ctx.stroke();
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){const a=(i/steps)*Math.PI*2*Math.max(layers,1);const r=baseR*Math.pow(phi,a/(Math.PI*2));if(r>R*1.1)break;ctx.lineTo(cx+r*Math.cos(-a+Math.PI),cy+r*Math.sin(-a+Math.PI));}
+  ctx.stroke();
+  const fibs=[1,1,2,3,5,8,13,21,34,55,89,144];
+  const u=R/130,dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+  let bx=cx,by=cy;
+  for(let f=0;f<Math.min(layers+3,fibs.length);f++){const s=fibs[f]*u;const[dx,dy]=dirs[f%4];ctx.strokeRect(bx,by,s*(dx||1),s*(dy||1));bx+=dx*s;by+=dy*s;}
+}
+
+function drawFractalPoly(cx,cy,R,layers,ratio){
+  const nodes=6,stack=[{x:cx,y:cy,r:R,d:Math.min(layers,5)}];
+  while(stack.length){const{x,y,r,d}=stack.pop();if(d===0||r<1)continue;const a=d/Math.min(layers,5);ctx.globalAlpha=ST.alpha*a;ctx.lineWidth=Math.max(.3,1.2*a);gPoly(x,y,r,nodes);if(d>1){const nr=r*ratio;for(let i=0;i<nodes;i++){const ang=(i*Math.PI*2/nodes);stack.push({x:x+r*Math.cos(ang),y:y+r*Math.sin(ang),r:nr,d:d-1});}}}
+  ctx.globalAlpha=ST.alpha;ctx.lineWidth=1;
+}
+
+// AMMONITE — espiral logarítmica con sección transversal (concha de nautilo)
+function drawAmmonite(cx,cy,R,layers,ratio){
+  const phi=1.6180339887;
+  const turns=Math.max(layers,1)+1;
+  const steps=turns*120;
+  const b=Math.log(phi)/(Math.PI*2); // factor de crecimiento logarítmico
+
+  // Espiral exterior
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const a=(i/steps)*Math.PI*2*turns;
+    const r=R*0.08*Math.exp(b*a);
+    if(r>R)break;
+    ctx.lineTo(cx+r*Math.cos(a-Math.PI/2),cy+r*Math.sin(a-Math.PI/2));
+  }
+  ctx.stroke();
+
+  // Secciones transversales (cámaras de la concha)
+  const chambers=Math.floor(turns*4);
+  for(let c=1;c<=chambers;c++){
+    const a=(c/chambers)*Math.PI*2*turns;
+    const r=R*0.08*Math.exp(b*a);
+    if(r>R)break;
+    const r2=r*ratio;
+    const px=cx+r*Math.cos(a-Math.PI/2);
+    const py=cy+r*Math.sin(a-Math.PI/2);
+    // Elipse de cámara
+    ctx.save();
+    ctx.translate(px,py);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.ellipse(0,0,r2*0.4,r2*0.7,0,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+    // Línea radial (septo)
+    const px0=cx+(r*0.2)*Math.cos(a-Math.PI/2);
+    const py0=cy+(r*0.2)*Math.sin(a-Math.PI/2);
+    gLine(px0,py0,px,py);
+  }
+
+  // Segunda espiral (interior de la concha)
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const a=(i/steps)*Math.PI*2*turns;
+    const r=R*0.06*Math.exp(b*a)*ratio;
+    if(r>R*0.9)break;
+    ctx.lineTo(cx+r*Math.cos(a-Math.PI/2),cy+r*Math.sin(a-Math.PI/2));
+  }
+  ctx.stroke();
+
+  // Círculo exterior decorativo
+  gCircle(cx,cy,R*0.92);
+  gCircle(cx,cy,R*0.05);
+}
+
+// RADIOLARIA — microorganismo marino con simetría radial compleja
+function drawRadiolaria(cx,cy,R,layers){
+  const spines=Math.min(layers*3+6,24);
+  const rings=Math.min(layers+2,6);
+
+  // Anillos concéntricos con ondulación
+  for(let ring=1;ring<=rings;ring++){
+    const r=R*(ring/rings)*0.9;
+    const waves=spines;
+    const amp=r*0.06;
+    ctx.beginPath();
+    for(let i=0;i<=360;i++){
+      const a=(i/360)*Math.PI*2;
+      const wave=amp*Math.sin(waves*a+ring*0.5);
+      const rr=r+wave;
+      ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a));
+    }
+    ctx.closePath();ctx.stroke();
+  }
+
+  // Espinas radiales con ramificaciones
+  for(let s=0;s<spines;s++){
+    const a=(s/spines)*Math.PI*2;
+    const spineR=R*0.95;
+    const px=cx+spineR*Math.cos(a),py=cy+spineR*Math.sin(a);
+    gLine(cx,cy,px,py);
+
+    // Ramificaciones laterales de cada espina
+    if(layers>=3){
+      for(let b=1;b<=3;b++){
+        const br=spineR*b/4;
+        const bx=cx+br*Math.cos(a),by=cy+br*Math.sin(a);
+        const ba=a+Math.PI/2;
+        const bl=br*0.2;
+        gLine(bx,by,bx+bl*Math.cos(ba),by+bl*Math.sin(ba));
+        gLine(bx,by,bx-bl*Math.cos(ba),by-bl*Math.sin(ba));
+      }
+    }
+  }
+
+  // Retículo interior (red hexagonal)
+  if(layers>=2){
+    const innerR=R*0.35;
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const hx=cx+innerR*Math.cos(a),hy=cy+innerR*Math.sin(a);
+      gCircle(hx,hy,innerR*0.5);
+    }
+    gCircle(cx,cy,innerR*0.4);
+  }
+
+  // Poros (puntos en los anillos) — estructura característica de radiolaria
+  if(layers>=4){
+    for(let ring=1;ring<=Math.min(rings,3);ring++){
+      const r=R*(ring/rings)*0.88;
+      const pores=spines*2;
+      for(let p=0;p<pores;p++){
+        const a=(p/pores)*Math.PI*2;
+        const px=cx+r*Math.cos(a),py=cy+r*Math.sin(a);
+        ctx.beginPath();ctx.arc(px,py,R*0.015,0,Math.PI*2);ctx.stroke();
+      }
+    }
+  }
+
+  gCircle(cx,cy,R*0.08);
+}
+
+// ═══════════════════════════════════════════════════
+// BACKGROUNDS
+// ═══════════════════════════════════════════════════
+function drawBackground(W,H){
+  if(ST.bg==='void')return;
+  const pal=PALETTES[ST.palIdx];
+  ctx.save();ctx.globalAlpha=0.055;ctx.strokeStyle=pal.c;ctx.lineWidth=0.5;ctx.shadowBlur=0;
+  const cx=W/2,cy=H/2;
+  if(ST.bg==='grid'){const step=W/14;for(let x=0;x<=W;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<=H;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+  else if(ST.bg==='vesica'){const r=Math.min(W,H)*0.35;for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.beginPath();ctx.arc(cx+r*Math.cos(a),cy+r*Math.sin(a),r,0,Math.PI*2);ctx.stroke();}ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();}
+  else if(ST.bg==='dots'){ctx.fillStyle=pal.c;ctx.globalAlpha=0.07;const step=W/18;for(let x=step/2;x<W;x+=step)for(let y=step/2;y<H;y+=step){ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();}}
+  else if(ST.bg==='flower-bg'){const r=Math.min(W,H)*0.07;for(let i=0;i<6;i++){const a=i*Math.PI/3;gCircle(cx+r*2*Math.cos(a),cy+r*2*Math.sin(a),r);}gCircle(cx,cy,r);gCircle(cx,cy,r*3.46);}
+  else if(ST.bg==='triangles-bg'){const mR=Math.min(W,H)*.5;for(let r=mR*.15;r<=mR;r+=mR*.15){gPoly(cx,cy,r,3,-Math.PI/2);gPoly(cx,cy,r,3,Math.PI/2);}}
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+// AURA
+// ═══════════════════════════════════════════════════
+function drawAura(cx,cy,R,pal,t,audioBoost=0){
+  if(!ST.aura)return;
+  const pR=R*ST.auraSize*(1+0.05*Math.sin(t*1.2)+audioBoost*0.3);
+  for(let i=3;i>=1;i--){
+    ctx.save();ctx.globalAlpha=ST.auraAlpha*(1-i/3)*0.7;ctx.strokeStyle=pal.g;ctx.lineWidth=i*3;ctx.shadowBlur=ST.glow*4;ctx.shadowColor=pal.g;
+    ctx.beginPath();ctx.arc(cx,cy,pR*(1+i*.08),0,Math.PI*2);ctx.stroke();ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// TEXT OVERLAY
+// ═══════════════════════════════════════════════════
+const POS_MAP=[[0,0],[.5,0],[1,0],[0,.5],[.5,.5],[1,.5],[0,1],[.5,1],[1,1]];
+const ALIGN_MAP=['left','center','right','left','center','right','left','center','right'];
+const BASE_MAP=['top','top','top','middle','middle','middle','bottom','bottom','bottom'];
+
+function drawTextOverlay(W,H,t){
+  if(!ST.textContent.trim())return;
+  const pal=PALETTES[ST.textColorIdx];
+  ctx.save();
+  ctx.globalAlpha=ST.textAlpha;
+  ctx.shadowBlur=ST.glow*2;ctx.shadowColor=pal.g;
+  ctx.fillStyle=pal.c;
+  const fs=Math.round(ST.textSize*(W/600));
+  ctx.font=`${fs}px '${ST.textFont}', serif`;
+
+  if(ST.textOrbit){
+    ST.textAngle+=ST.textOrbitSpeed*0.008;
+    const r=Math.min(W,H)*0.42;
+    const ox=W/2+r*Math.cos(ST.textAngle),oy=H/2+r*Math.sin(ST.textAngle);
+    ctx.save();ctx.translate(ox,oy);ctx.rotate(ST.textAngle+Math.PI/2);
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(ST.textContent,0,0);ctx.restore();
+  }else{
+    const [fx,fy]=POS_MAP[ST.textPos];
+    const pad=16;
+    const x=pad+fx*(W-pad*2),y=pad+fy*(H-pad*2);
+    ctx.textAlign=ALIGN_MAP[ST.textPos];
+    ctx.textBaseline=BASE_MAP[ST.textPos];
+    ctx.fillText(ST.textContent,x,y);
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+// WAVEFORM OVERLAY
+// ═══════════════════════════════════════════════════
+function drawWaveform(W,H,timeData,pal){
+  if(!timeData||!ST.waveformOverlay)return;
+  ctx.save();ctx.globalAlpha=0.7;ctx.strokeStyle=pal.g;ctx.lineWidth=1.5;ctx.shadowBlur=8;ctx.shadowColor=pal.g;
+
+  if(ST.waveformStyle==='horizontal'){
+    const sliceW=W/timeData.length;
+    ctx.beginPath();
+    for(let i=0;i<timeData.length;i++){
+      const v=(timeData[i]/128.0)-1;
+      const y=H/2+v*(H*0.15);
+      i===0?ctx.moveTo(0,y):ctx.lineTo(i*sliceW,y);
+    }
+    ctx.stroke();
+  }else{
+    // Circular waveform
+    const cx=W/2,cy=H/2;
+    const R=Math.min(W,H)*0.44*(ST.scale/100);
+    const baseR=R*1.08;
+    ctx.beginPath();
+    for(let i=0;i<timeData.length;i++){
+      const a=(i/timeData.length)*Math.PI*2;
+      const v=(timeData[i]/128.0)-1;
+      const r=baseR+v*R*0.12;
+      const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.closePath();ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+// AUDIO VISUALIZER MODE
+// ═══════════════════════════════════════════════════
+function drawAudioVisualizer(W,H,freqData,timeData,pal){
+  if(!freqData)return;
+  const cx=W/2,cy=H/2;
+  const maxR=Math.min(W,H)*0.44;
+
+  // Ecualizador radial circular
+  const bars=128;
+  ctx.save();
+  ctx.strokeStyle=pal.c;ctx.shadowBlur=ST.glow*2;ctx.shadowColor=pal.g;
+
+  for(let i=0;i<bars;i++){
+    const a=(i/bars)*Math.PI*2-Math.PI/2;
+    const val=freqData[Math.floor(i*freqData.length/bars)]/255;
+    const r1=maxR*0.3,r2=r1+val*maxR*0.65;
+    ctx.globalAlpha=0.6+val*0.4;
+    ctx.lineWidth=Math.max(1,(W/bars)*0.6);
+    ctx.beginPath();ctx.moveTo(cx+r1*Math.cos(a),cy+r1*Math.sin(a));ctx.lineTo(cx+r2*Math.cos(a),cy+r2*Math.sin(a));ctx.stroke();
+  }
+
+  // Centro pulsante
+  const vol=freqData.reduce((s,v)=>s+v,0)/freqData.length/255;
+  ctx.globalAlpha=0.8;ctx.lineWidth=1.5;
+  gCircle(cx,cy,maxR*0.28*(1+vol*0.5));
+  gCircle(cx,cy,maxR*0.18*(1+vol*0.3));
+
+  // Onda en el centro
+  ctx.globalAlpha=0.5;ctx.strokeStyle=pal.g;ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let i=0;i<timeData.length;i+=2){
+    const v=(timeData[i]/128)-1;
+    const a=(i/timeData.length)*Math.PI*2;
+    const r=maxR*0.24+v*maxR*0.08;
+    i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+  }
+  ctx.closePath();ctx.stroke();
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+// CYMATIC MODE
+// ═══════════════════════════════════════════════════
+function drawCymatic(W,H,pal,t,audioLevel){
+  const cx=W/2,cy=H/2;
+  const maxR=Math.min(W,H)*0.46;
+  const freq=ST.cymaticFreq;
+  const boost=1+audioLevel*2;
+
+  ctx.save();ctx.strokeStyle=pal.c;ctx.shadowBlur=ST.glow*2;ctx.shadowColor=pal.g;ctx.globalAlpha=ST.alpha;ctx.lineWidth=1;
+
+  if(ST.cymaticMode==='chladni'){
+    // Patrón de Chladni: nodos de vibración
+    const res=3;
+    const m=Math.round(freq/100)%8+2;
+    const n=Math.round(freq/150)%8+2;
+
+    ctx.beginPath();
+    for(let px=0;px<W;px+=res){
+      for(let py=0;py<H;py+=res){
+        const nx=(px-cx)/maxR,ny=(py-cy)/maxR;
+        if(Math.abs(nx)>1||Math.abs(ny)>1)continue;
+        const val=Math.cos(m*Math.PI*nx)*Math.cos(n*Math.PI*ny)-Math.cos(n*Math.PI*nx)*Math.cos(m*Math.PI*ny);
+        if(Math.abs(val)<0.08*boost){ctx.fillStyle=pal.c;ctx.fillRect(px,py,res,res);}
+      }
+    }
+
+    // Anillos de Chladni
+    for(let r=maxR*0.1;r<=maxR;r+=maxR/(m+n)){
+      ctx.globalAlpha=ST.alpha*0.4;gCircle(cx,cy,r);}
+  }else{
+    // Modo Lissajous reactivo
+    const a=Math.round(freq/80)+1;
+    const b=Math.round(freq/60)+1;
+    const steps=2000;
+    ctx.beginPath();
+    for(let i=0;i<=steps;i++){
+      const tt=(i/steps)*Math.PI*2*Math.max(a,b);
+      const x=cx+maxR*0.85*Math.sin(a*tt+t*0.2)*boost*Math.min(1,1/boost);
+      const y=cy+maxR*0.85*Math.sin(b*tt);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════
+// GRID 3x3 SHAPES
+// ═══════════════════════════════════════════════════
+function drawGridShapes(W,H){
+  const cw=W/3,ch=H/3;
+  for(let i=0;i<9;i++){
+    const cell=ST.gridCells[i];if(cell.shape==='none')continue;
+    const col=i%3,row=Math.floor(i/3);
+    const cx=col*cw+cw/2,cy=row*ch+ch/2;
+    const r=Math.min(cw,ch)*0.35*cell.size;
+    cell.rot+=cell.rotSpeed*0.008;
+    ctx.save();ctx.globalAlpha=0.5;ctx.strokeStyle=cell.color;ctx.lineWidth=1;ctx.shadowBlur=8;ctx.shadowColor=cell.color;
+    ctx.translate(cx,cy);ctx.rotate(cell.rot);
+    if(cell.shape==='circle'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}
+    else if(cell.shape==='triangle'){ctx.beginPath();for(let j=0;j<=3;j++){const a=-Math.PI/2+(j*Math.PI*2/3);j===0?ctx.moveTo(r*Math.cos(a),r*Math.sin(a)):ctx.lineTo(r*Math.cos(a),r*Math.sin(a));}ctx.stroke();}
+    else if(cell.shape==='square'){ctx.strokeRect(-r,-r,r*2,r*2);}
+    ctx.restore();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════
+let lastTs=0,frameN=0,fpsT=0;
+
+function render(ts){
+  frameN++;
+  if(ts-fpsT>=1000){document.getElementById('fps').textContent=frameN+' fps';frameN=0;fpsT=ts;}
+  const dt=Math.min((ts-lastTs)/1000,.05);lastTs=ts;
+  ST.time+=dt;
+
+  const pal=PALETTES[ST.palIdx];
+  const audio=getAudioLevels();
+  const spd=ST.speed*0.006;
+  ST.angle+=spd*dt*(1+(ST.audioReactive?audio.bass*2:0));
+  if(ST.contra)ST.angle2-=spd*0.7*dt;
+
+  const W=canvas.width,H=canvas.height;
+  const cx=W/2,cy=H/2;
+  const R=Math.min(W,H)*0.44*(ST.scale/100)*(ST.audioReactive?1+audio.volume*0.3:1);
+  const pulse=ST.pulse?(1+0.025*Math.sin(ST.time*1.8)*(1+(ST.audioReactive?audio.mid:0))):1;
+  const Rp=R*pulse;
+
+  // Trail
+  ctx.fillStyle=`rgba(0,0,0,${ST.trail>0?1-ST.trail*.95:1})`;
+  ctx.fillRect(0,0,W,H);
+
+  drawBackground(W,H);
+  drawAura(cx,cy,Rp,pal,ST.time,ST.audioReactive?audio.volume:0);
+
+  // Setup
+  ctx.strokeStyle=pal.c;ctx.fillStyle=pal.c;ctx.lineWidth=1;
+  ctx.globalAlpha=ST.alpha*(ST.audioReactive?0.7+audio.volume*0.3:1);
+  ctx.shadowBlur=ST.glow*2.5*(ST.audioReactive?1+audio.treble:1);
+  ctx.shadowColor=pal.g;
+
+  if(ST.appMode==='geo'||ST.appMode==='audio'){
+    function drawMain(){
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(ST.angle);
+      switch(ST.geo){
+        case'flower':   drawFlower(0,0,Rp,ST.layers);break;
+        case'metatron': drawMetatron(0,0,Rp,ST.layers);break;
+        case'sri':      ctx.rotate(ST.angle2);drawSri(0,0,Rp,ST.layers);break;
+        case'torus':    drawTorus(0,0,Rp,ST.layers,ST.time*ST.speed*.04);break;
+        case'fibonacci':ctx.rotate(-ST.angle*.3);drawFibonacci(0,0,Rp,ST.layers);break;
+        case'fractal':  drawFractalPoly(0,0,Rp,ST.layers,ST.ratio);break;
+        case'ammonite': drawAmmonite(0,0,Rp,ST.layers,ST.ratio);break;
+        case'radiolaria':drawRadiolaria(0,0,Rp,ST.layers);break;
+      }
+      ctx.restore();
+    }
+
+    if(ST.mirror>1){
+      const sA=(Math.PI*2)/ST.mirror;
+      for(let m=0;m<ST.mirror;m++){ctx.save();ctx.translate(cx,cy);ctx.rotate(m*sA);if(m%2===1)ctx.scale(1,-1);ctx.translate(-cx,-cy);drawMain();ctx.restore();}
+    }else drawMain();
+
+    ctx.shadowBlur=0;
+    drawGridShapes(W,H);
+
+    if(ST.audioEnabled)drawWaveform(W,H,audio.time,pal);
+    if(ST.appMode==='audio'&&ST.audioEnabled)drawAudioVisualizer(W,H,audio.raw,audio.time,pal);
+
+  }else if(ST.appMode==='cymatic'){
+    drawCymatic(W,H,pal,ST.time,ST.audioReactive?audio.volume:0);
+    if(ST.audioEnabled)drawWaveform(W,H,audio.time,pal);
+  }
+
+  ctx.shadowBlur=0;
+  drawTextOverlay(W,H,ST.time);
+  ctx.globalAlpha=1;ctx.shadowBlur=0;
+
+  requestAnimationFrame(render);
+}
+
+// ═══════════════════════════════════════════════════
+// UI BUILDER
+// ═══════════════════════════════════════════════════
+let activeCtrlTab='geo';
+let gridSelectedShape='circle';
+window._gridColorIdx=0;
+window._recDur=6;
+
+function tabsForMode(mode){
+  if(mode==='geo')   return [{id:'geo',label:'Geo'},{id:'vis',label:'Visual'},{id:'txt',label:'Texto'},{id:'grid',label:'Grid'},{id:'exp',label:'Export'},{id:'pre',label:'Presets'}];
+  if(mode==='audio') return [{id:'audio',label:'Audio'},{id:'geo',label:'Geo'},{id:'vis',label:'Visual'},{id:'exp',label:'Export'}];
+  if(mode==='cymatic')return [{id:'cymatic',label:'Cimática'},{id:'vis',label:'Visual'},{id:'exp',label:'Export'}];
+  return [];
+}
+
+function tabHTML(tab){
+  switch(tab){
+    case'geo':return `
+      <div class="sec"><div class="sec-title">Geometría</div>
+        <div class="grid2">${GEOS.map(g=>`<button class="gb${ST.geo===g?' active':''}" data-geo="${g}">${GEO_LABELS[g].replace('\n','<br>')}</button>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Espejo</div>
+        <div class="grid4">${[1,2,4,8].map(m=>`<button class="gb${ST.mirror===m?' active':''}" data-mir="${m}">${m}x</button>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <div class="sl-row"><div class="sl-label"><span>Capas</span><span class="v" id="v-layers">${ST.layers}</span></div><input type="range" id="sl-layers" min="1" max="8" value="${ST.layers}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Ratio áureo</span><span class="v" id="v-ratio">${ST.ratio.toFixed(3)}</span></div><input type="range" id="sl-ratio" min="0.2" max="0.9" step="0.001" value="${ST.ratio}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Velocidad</span><span class="v" id="v-speed">${ST.speed}</span></div><input type="range" id="sl-speed" min="0" max="100" value="${ST.speed}"></div>
+        <div class="tog-row"><span>Contra-rotación</span><div class="tog${ST.contra?' on':''}" data-tog="contra"></div></div>
+        <div class="tog-row"><span>Pulso breathing</span><div class="tog${ST.pulse?' on':''}" data-tog="pulse"></div></div>
+        ${ST.audioEnabled?`<div class="tog-row"><span>Reactivo al audio</span><div class="tog${ST.audioReactive?' on':''}" data-tog="audioReactive"></div></div>`:''}
+      </div>`;
+
+    case'vis':return `
+      <div class="sec"><div class="sec-title">Paleta</div>
+        <div class="pal-wrap">${PALETTES.map((p,i)=>`<div class="pal-dot${ST.palIdx===i?' active':''}" style="background:${p.c}" data-pal="${i}" title="${p.name}"></div>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <div class="sl-row"><div class="sl-label"><span>Brillo glow</span><span class="v" id="v-glow">${ST.glow}</span></div><input type="range" id="sl-glow" min="0" max="40" value="${ST.glow}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Opacidad</span><span class="v" id="v-alpha">${Math.round(ST.alpha*100)}%</span></div><input type="range" id="sl-alpha" min="10" max="100" value="${Math.round(ST.alpha*100)}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Rastro</span><span class="v" id="v-trail">${Math.round(ST.trail*100)}%</span></div><input type="range" id="sl-trail" min="0" max="85" value="${Math.round(ST.trail*100)}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Escala</span><span class="v" id="v-scale">${ST.scale}%</span></div><input type="range" id="sl-scale" min="30" max="100" value="${ST.scale}"></div>
+      </div>
+      <div class="sec"><div class="sec-title">Aura / Resplandor</div>
+        <div class="tog-row"><span>Activar aura</span><div class="tog${ST.aura?' on':''}" data-tog="aura"></div></div>
+        <div class="sl-row"><div class="sl-label"><span>Tamaño</span><span class="v" id="v-aura">${ST.auraSize.toFixed(2)}</span></div><input type="range" id="sl-aura" min="1.0" max="2.2" step="0.01" value="${ST.auraSize}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Intensidad</span><span class="v" id="v-aurai">${Math.round(ST.auraAlpha*100)}%</span></div><input type="range" id="sl-aurai" min="0" max="60" value="${Math.round(ST.auraAlpha*100)}"></div>
+      </div>
+      <div class="sec"><div class="sec-title">Fondo</div>
+        <div class="grid2">${BGS.map(b=>`<button class="gb${ST.bg===b?' active':''}" data-bg="${b}">${BG_NAMES[b]}</button>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Resolución canvas</div>
+        <div class="grid4">${['screen','720','1080','1440'].map(r=>`<button class="gb${ST.resMode===r?' active':''}" data-res="${r}">${r==='screen'?'Auto':r+'p'}</button>`).join('')}</div>
+      </div>`;
+
+    case'txt':return `
+      <div class="sec"><div class="sec-title">Contenido</div>
+        <textarea class="txt-input" id="txt-content" placeholder="Escribe aquí...">${ST.textContent}</textarea>
+        <div class="sec-title" style="margin-top:8px">Símbolos</div>
+        <div class="sym-grid">${SYMBOLS.map(s=>`<button class="sym-btn" data-sym="${s}">${s}</button>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Fuente</div>
+        <div class="grid2">${FONTS.map((f,i)=>`<button class="gb${ST.textFont===f?' active':''}" data-font="${f}" style="font-family:'${f}'">${FONT_LABELS[i]}</button>`).join('')}</div>
+      </div>
+      <div class="sec">
+        <div class="sl-row"><div class="sl-label"><span>Tamaño</span><span class="v" id="v-tsize">${ST.textSize}</span></div><input type="range" id="sl-tsize" min="10" max="80" value="${ST.textSize}"></div>
+        <div class="sl-row"><div class="sl-label"><span>Opacidad</span><span class="v" id="v-talpha">${Math.round(ST.textAlpha*100)}%</span></div><input type="range" id="sl-talpha" min="10" max="100" value="${Math.round(ST.textAlpha*100)}"></div>
+      </div>
+      <div class="sec"><div class="sec-title">Color</div>
+        <div class="pal-wrap">${PALETTES.map((p,i)=>`<div class="pal-dot${ST.textColorIdx===i?' active':''}" style="background:${p.c}" data-tpal="${i}"></div>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Posición (grid 3x3)</div>
+        <div class="grid3">${Array(9).fill(0).map((_,i)=>`<button class="gb${ST.textPos===i?' active':''}" data-tpos="${i}" style="padding:10px 4px">${['↖','↑','↗','←','·','→','↙','↓','↘'][i]}</button>`).join('')}</div>
+        <div class="tog-row" style="margin-top:8px"><span>Órbita rotante</span><div class="tog${ST.textOrbit?' on':''}" data-tog="textOrbit"></div></div>
+      </div>`;
+
+    case'grid':return `
+      <div class="sec"><div class="sec-title">Forma</div>
+        <div class="grid4">${['circle','triangle','square','none'].map(s=>`<button class="gb${gridSelectedShape===s?' active':''}" data-sh="${s}">${s==='none'?'✕':s==='circle'?'○':s==='triangle'?'△':'□'}</button>`).join('')}</div>
+        <div class="sec-title" style="margin-top:8px">Color</div>
+        <div class="pal-wrap">${PALETTES.map((p,i)=>`<div class="pal-dot${window._gridColorIdx===i?' active':''}" style="background:${p.c}" data-gpal="${i}"></div>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Colocar en celda</div>
+        <div class="grid3" id="grid3x3">${ST.gridCells.map((c,i)=>`<div class="gb${c.shape!=='none'?' active':''}" style="height:42px;display:flex;align-items:center;justify-content:center;cursor:pointer;${c.shape!=='none'?'border-color:'+c.color+'66':''}" data-cell="${i}">${c.shape!=='none'?`<span style="color:${c.color};font-size:1.1rem">${c.shape==='circle'?'○':c.shape==='triangle'?'△':'□'}</span>`:''}</div>`).join('')}</div>
+        <button class="exp-btn" id="btn-clear-grid" style="margin-top:6px">Limpiar todo</button>
+      </div>`;
+
+    case'audio':return `
+      <div class="sec"><div class="sec-title">Micrófono</div>
+        <button class="exp-btn${ST.audioEnabled?' mic-on':''}" id="btn-mic">${ST.audioEnabled?'🎤 Detener micrófono':'🎤 Activar micrófono'}</button>
+        <div class="sl-row"><div class="sl-label"><span>Ganancia</span><span class="v" id="v-gain">${ST.audioGain.toFixed(1)}x</span></div><input type="range" id="sl-gain" min="0.5" max="5" step="0.1" value="${ST.audioGain}"></div>
+      </div>
+      <div class="sec"><div class="sec-title">Onda de forma</div>
+        <div class="grid2">
+          <button class="gb${ST.waveformStyle==='circular'?' active':''}" data-wave="circular">Circular</button>
+          <button class="gb${ST.waveformStyle==='horizontal'?' active':''}" data-wave="horizontal">Horizontal</button>
+        </div>
+        <div class="tog-row" style="margin-top:8px"><span>Mostrar onda</span><div class="tog${ST.waveformOverlay?' on':''}" data-tog="waveformOverlay"></div></div>
+      </div>
+      <div class="sec"><div class="sec-title">Reactividad</div>
+        <div class="tog-row"><span>Geometría reactiva</span><div class="tog${ST.audioReactive?' on':''}" data-tog="audioReactive"></div></div>
+        <p style="font-size:0.6rem;color:var(--dim);line-height:1.5">La geometría pulsa, escala y acelera según el audio en tiempo real.</p>
+      </div>`;
+
+    case'cymatic':return `
+      <div class="sec"><div class="sec-title">Modo cimático</div>
+        <div class="grid2">
+          <button class="gb${ST.cymaticMode==='chladni'?' active':''}" data-cym="chladni">Chladni</button>
+          <button class="gb${ST.cymaticMode==='lissajous'?' active':''}" data-cym="lissajous">Lissajous</button>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sl-row"><div class="sl-label"><span>Frecuencia</span><span class="v" id="v-freq">${ST.cymaticFreq} Hz</span></div><input type="range" id="sl-freq" min="50" max="2000" step="1" value="${ST.cymaticFreq}"></div>
+        <p style="font-size:0.6rem;color:var(--dim);line-height:1.5">Cambiá la frecuencia para ver distintos patrones de Chladni. Frecuencias como 432, 528, 963 Hz generan geometrías interesantes.</p>
+      </div>
+      <div class="sec"><div class="sec-title">Micrófono</div>
+        <button class="exp-btn${ST.audioEnabled?' mic-on':''}" id="btn-mic">${ST.audioEnabled?'🎤 Activo — Detener':'🎤 Activar micrófono'}</button>
+        <div class="tog-row" style="margin-top:6px"><span>Onda de forma superpuesta</span><div class="tog${ST.waveformOverlay?' on':''}" data-tog="waveformOverlay"></div></div>
+        <div class="tog-row"><span>Patrón reactivo al audio</span><div class="tog${ST.audioReactive?' on':''}" data-tog="audioReactive"></div></div>
+      </div>`;
+
+    case'exp':return `
+      <div class="sec"><div class="sec-title">Imagen</div>
+        <button class="exp-btn primary" id="btn-png">📷 Guardar PNG</button>
+        <div class="grid3" style="margin-bottom:8px">${['1','2','3'].map(r=>`<button class="gb${(window._expRes||'1')===r?' active':''}" data-expres="${r}">${r}x resolución</button>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Video WebM (loop perfecto)</div>
+        <div class="grid4" style="margin-bottom:8px">${[3,6,10,15].map(d=>`<button class="gb${(window._recDur||6)===d?' active':''}" data-dur="${d}">${d}s</button>`).join('')}</div>
+        <button class="exp-btn danger" id="btn-vid">⏺ Grabar video</button>
+        <p style="font-size:0.58rem;color:var(--dim);margin-top:6px;line-height:1.5">Graba 1 ciclo completo de rotación para loop invisible.</p>
+      </div>`;
+
+    case'pre':return `
+      <div class="sec"><div class="sec-title">Presets del sistema</div>
+        <div class="grid2">${PRESETS_DEFAULT.map((p,i)=>`<button class="gb" data-dpre="${i}">${p.name.replace('\n','<br>')}</button>`).join('')}</div>
+      </div>
+      <div class="sec"><div class="sec-title">Mis presets</div>
+        <div class="grid2">${userPresets.map((p,i)=>`<button class="gb" data-upre="${i}" title="Hold: borrar">${p.name}</button>`).join('')}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input class="txt-input" style="height:34px;flex:1" id="preset-name" placeholder="Nombre...">
+          <button class="exp-btn" style="width:auto;padding:5px 10px;flex-shrink:0;margin:0" id="btn-save-pre">+</button>
+        </div>
+      </div>`;
+  }
+  return '';
+}
+
+function applyListeners(container){
+  // Geo
+  container.querySelectorAll('[data-geo]').forEach(b=>b.addEventListener('click',()=>{
+    ST.geo=b.dataset.geo;ST.angle=0;
+    document.getElementById('geo-label').textContent=GEO_NAMES[ST.geo];
+    refreshUI();
+  }));
+  // Mirror
+  container.querySelectorAll('[data-mir]').forEach(b=>b.addEventListener('click',()=>{ST.mirror=+b.dataset.mir;refreshUI();}));
+  // Toggles
+  container.querySelectorAll('[data-tog]').forEach(el=>el.addEventListener('click',()=>{
+    ST[el.dataset.tog]=!ST[el.dataset.tog];el.classList.toggle('on',ST[el.dataset.tog]);
+  }));
+  // Palette
+  container.querySelectorAll('[data-pal]').forEach(d=>d.addEventListener('click',()=>{
+    ST.palIdx=+d.dataset.pal;container.querySelectorAll('[data-pal]').forEach(x=>x.classList.toggle('active',+x.dataset.pal===ST.palIdx));
+  }));
+  // Text palette
+  container.querySelectorAll('[data-tpal]').forEach(d=>d.addEventListener('click',()=>{
+    ST.textColorIdx=+d.dataset.tpal;container.querySelectorAll('[data-tpal]').forEach(x=>x.classList.toggle('active',+x.dataset.tpal===ST.textColorIdx));
+  }));
+  // BG
+  container.querySelectorAll('[data-bg]').forEach(b=>b.addEventListener('click',()=>{ST.bg=b.dataset.bg;refreshUI();}));
+  // Res
+  container.querySelectorAll('[data-res]').forEach(b=>b.addEventListener('click',()=>{ST.resMode=b.dataset.res;resizeCanvas();refreshUI();}));
+  // Font
+  container.querySelectorAll('[data-font]').forEach(b=>b.addEventListener('click',()=>{ST.textFont=b.dataset.font;refreshUI();}));
+  // Text pos
+  container.querySelectorAll('[data-tpos]').forEach(b=>b.addEventListener('click',()=>{ST.textPos=+b.dataset.tpos;refreshUI();}));
+  // Symbols
+  container.querySelectorAll('[data-sym]').forEach(b=>b.addEventListener('click',()=>{
+    const ta=container.querySelector('#txt-content');
+    if(ta){ta.value+=b.dataset.sym;ST.textContent=ta.value;}
+  }));
+  // Waveform style
+  container.querySelectorAll('[data-wave]').forEach(b=>b.addEventListener('click',()=>{ST.waveformStyle=b.dataset.wave;refreshUI();}));
+  // Cymatic mode
+  container.querySelectorAll('[data-cym]').forEach(b=>b.addEventListener('click',()=>{ST.cymaticMode=b.dataset.cym;refreshUI();}));
+  // Shape
+  container.querySelectorAll('[data-sh]').forEach(b=>b.addEventListener('click',()=>{gridSelectedShape=b.dataset.sh;refreshUI();}));
+  // Grid palette
+  container.querySelectorAll('[data-gpal]').forEach(d=>d.addEventListener('click',()=>{window._gridColorIdx=+d.dataset.gpal;refreshUI();}));
+  // Grid cells
+  container.querySelectorAll('[data-cell]').forEach(cell=>cell.addEventListener('click',()=>{
+    const i=+cell.dataset.cell;
+    ST.gridCells[i].shape=gridSelectedShape==='none'?'none':gridSelectedShape;
+    ST.gridCells[i].color=PALETTES[window._gridColorIdx||0].c;
+    refreshUI();
+  }));
+  // Clear grid
+  const cg=container.querySelector('#btn-clear-grid');if(cg)cg.addEventListener('click',()=>{ST.gridCells.forEach(c=>c.shape='none');refreshUI();});
+  // Mic
+  const bm=container.querySelector('#btn-mic');if(bm)bm.addEventListener('click',toggleMic);
+  // Sliders
+  const sliders={
+    'sl-layers':['layers',v=>+v,v=>v],
+    'sl-ratio':['ratio',v=>parseFloat(v),v=>parseFloat(v).toFixed(3)],
+    'sl-speed':['speed',v=>+v,v=>v],
+    'sl-glow':['glow',v=>+v,v=>v],
+    'sl-alpha':['alpha',v=>v/100,v=>v+'%'],
+    'sl-trail':['trail',v=>v/100,v=>v+'%'],
+    'sl-scale':['scale',v=>+v,v=>v+'%'],
+    'sl-aura':['auraSize',v=>parseFloat(v),v=>parseFloat(v).toFixed(2)],
+    'sl-aurai':['auraAlpha',v=>v/100,v=>v+'%'],
+    'sl-tsize':['textSize',v=>+v,v=>v],
+    'sl-talpha':['textAlpha',v=>v/100,v=>v+'%'],
+    'sl-gain':['audioGain',v=>parseFloat(v),v=>parseFloat(v).toFixed(1)+'x'],
+    'sl-freq':['cymaticFreq',v=>+v,v=>v+' Hz'],
+  };
+  Object.entries(sliders).forEach(([id,[key,conv,fmt]])=>{
+    const el=container.querySelector('#'+id);if(!el)return;
+    el.addEventListener('input',()=>{
+      ST[key]=conv(el.value);
+      const vid='v-'+id.replace('sl-','');
+      const vel=container.querySelector('#'+vid);if(vel)vel.textContent=fmt(el.value);
+    });
+  });
+  // Text content
+  const tc=container.querySelector('#txt-content');if(tc)tc.addEventListener('input',()=>{ST.textContent=tc.value;});
+  // Export
+  container.querySelectorAll('[data-expres]').forEach(b=>b.addEventListener('click',()=>{window._expRes=b.dataset.expres;refreshUI();}));
+  container.querySelectorAll('[data-dur]').forEach(b=>b.addEventListener('click',()=>{window._recDur=+b.dataset.dur;refreshUI();}));
+  const bpng=container.querySelector('#btn-png');if(bpng)bpng.addEventListener('click',exportPNG);
+  const bvid=container.querySelector('#btn-vid');if(bvid)bvid.addEventListener('click',()=>toggleRecord(bvid));
+  // Presets
+  container.querySelectorAll('[data-dpre]').forEach(b=>b.addEventListener('click',()=>loadPreset(PRESETS_DEFAULT[+b.dataset.dpre].s)));
+  container.querySelectorAll('[data-upre]').forEach(b=>{
+    let ht;
+    b.addEventListener('pointerdown',()=>{ht=setTimeout(()=>{if(confirm('¿Borrar?')){userPresets.splice(+b.dataset.upre,1);localStorage.setItem('eter_presets4',JSON.stringify(userPresets));refreshUI();}},700);});
+    b.addEventListener('pointerup',()=>clearTimeout(ht));
+    b.addEventListener('click',()=>loadPreset(userPresets[+b.dataset.upre].s));
+  });
+  const bsp=container.querySelector('#btn-save-pre');
+  if(bsp)bsp.addEventListener('click',()=>{
+    const nm=container.querySelector('#preset-name').value.trim();if(!nm)return;
+    userPresets.push({name:nm,s:{geo:ST.geo,speed:ST.speed,layers:ST.layers,scale:ST.scale,ratio:ST.ratio,glow:ST.glow,alpha:ST.alpha,trail:ST.trail,pulse:ST.pulse,contra:ST.contra,mirror:ST.mirror,palIdx:ST.palIdx,bg:ST.bg,aura:ST.aura,auraSize:ST.auraSize,auraAlpha:ST.auraAlpha}});
+    localStorage.setItem('eter_presets4',JSON.stringify(userPresets));refreshUI();
+  });
+}
+
+function loadPreset(s){Object.assign(ST,s);ST.angle=0;ST.angle2=0;document.getElementById('geo-label').textContent=GEO_NAMES[ST.geo]||ST.geo.toUpperCase();refreshUI();}
+
+function buildSidebarTabs(){
+  const tabs=tabsForMode(ST.appMode);
+  if(!tabs.find(t=>t.id===activeCtrlTab))activeCtrlTab=tabs[0].id;
+  const isMob=window.innerWidth<=640;
+  if(!isMob){
+    document.getElementById('ctrl-tabs').innerHTML=tabs.map(t=>`<div class="ctrl-tab${activeCtrlTab===t.id?' active':''}" data-ctab="${t.id}">${t.label}</div>`).join('');
+    document.getElementById('ctrl-tabs').querySelectorAll('[data-ctab]').forEach(t=>t.addEventListener('click',()=>{activeCtrlTab=t.dataset.ctab;buildSidebarTabs();}));
+    document.getElementById('ctrl-content').innerHTML=tabHTML(activeCtrlTab);
+    applyListeners(document.getElementById('ctrl-content'));
+  }else{
+    const mb=document.getElementById('mob-bar');
+    mb.innerHTML=tabs.map(t=>`<div class="mob-tab${activeCtrlTab===t.id?' active':''}" data-mtab="${t.id}">${t.label}</div>`).join('');
+    mb.querySelectorAll('[data-mtab]').forEach(t=>t.addEventListener('click',()=>{
+      const same=activeCtrlTab===t.dataset.mtab&&document.getElementById('mob-panel').classList.contains('open');
+      activeCtrlTab=t.dataset.mtab;
+      mb.querySelectorAll('[data-mtab]').forEach(x=>x.classList.toggle('active',x.dataset.mtab===activeCtrlTab));
+      const panel=document.getElementById('mob-panel');
+      if(same){panel.classList.remove('open');}
+      else{panel.classList.add('open');document.getElementById('mob-panel-inner').innerHTML=tabHTML(activeCtrlTab);applyListeners(document.getElementById('mob-panel-inner'));setTimeout(resizeCanvas,420);}
+    }));
+  }
+}
+
+function refreshUI(){buildSidebarTabs();}
+
+// Mode bar
+document.querySelectorAll('[data-mode]').forEach(t=>t.addEventListener('click',()=>{
+  ST.appMode=t.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x.dataset.mode===ST.appMode));
+  activeCtrlTab=tabsForMode(ST.appMode)[0].id;
+  refreshUI();
+}));
+
+// ═══════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════
+function exportPNG(){
+  const res=+(window._expRes||1);
+  const snap=document.createElement('canvas');snap.width=canvas.width*res;snap.height=canvas.height*res;
+  const sc=snap.getContext('2d');sc.fillStyle='#000';sc.fillRect(0,0,snap.width,snap.height);sc.drawImage(canvas,0,0,snap.width,snap.height);
+  const a=document.createElement('a');a.download=`eter_${ST.geo}_${Date.now()}.png`;a.href=snap.toDataURL('image/png');a.click();
+}
+
+let mediaRec=null,recChunks=[];
+function toggleRecord(btn){
+  if(mediaRec&&mediaRec.state==='recording'){mediaRec.stop();return;}
+  const dur=(window._recDur||6)*1000;
+  const cycleMs=ST.speed>0?(Math.PI*2/(ST.speed*0.006))*1000:dur;
+  const finalDur=Math.max(3000,Math.min(cycleMs,dur));
+  const stream=canvas.captureStream(60);
+  const opts=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?{mimeType:'video/webm;codecs=vp9',videoBitsPerSecond:8000000}:{mimeType:'video/webm',videoBitsPerSecond:6000000};
+  mediaRec=new MediaRecorder(stream,opts);recChunks=[];
+  mediaRec.ondataavailable=e=>{if(e.data.size>0)recChunks.push(e.data);};
+  mediaRec.onstop=()=>{
+    const blob=new Blob(recChunks,{type:'video/webm'});
+    const a=document.createElement('a');a.download=`eter_${ST.geo}_${Date.now()}.webm`;a.href=URL.createObjectURL(blob);a.click();
+    document.getElementById('rec-badge').style.display='none';
+    if(btn){btn.textContent='⏺ Grabar video';btn.classList.remove('rec');}
+  };
+  mediaRec.start(100);
+  document.getElementById('rec-badge').style.display='block';
+  if(btn){btn.textContent='⏹ Detener';btn.classList.add('rec');}
+  setTimeout(()=>{if(mediaRec&&mediaRec.state==='recording')mediaRec.stop();},finalDur);
+}
+
+// ═══════════════════════════════════════════════════
+// TOUCH
+// ═══════════════════════════════════════════════════
+const wrap=document.getElementById('canvas-wrap');
+wrap.addEventListener('pointerdown',e=>{ST.isDragging=true;ST.touchStartX=e.clientX;ST.touchStartY=e.clientY;ST.dragStartAngle=ST.angle;wrap.setPointerCapture(e.pointerId);});
+wrap.addEventListener('pointermove',e=>{if(!ST.isDragging)return;ST.angle=ST.dragStartAngle+(e.clientX-ST.touchStartX)*0.005+(e.clientY-ST.touchStartY)*0.005;});
+wrap.addEventListener('pointerup',()=>{ST.isDragging=false;});
+let lastTap=0;
+wrap.addEventListener('touchend',()=>{const n=Date.now();if(n-lastTap<300)document.documentElement.requestFullscreen?.();lastTap=n;});
+document.getElementById('btn-fs').addEventListener('click',()=>document.documentElement.requestFullscreen?.());
+window.addEventListener('resize',()=>{resizeCanvas();refreshUI();});
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+window._expRes='1';window._recDur=6;window._gridColorIdx=0;
+resizeCanvas();
+refreshUI();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
